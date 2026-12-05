@@ -4,10 +4,10 @@ __pycache__/
 .env
 .DS_Store
 data/
+data_power_split/
 outputs/
 *.pt
 *.pth
 *.mat
 *.MAT
 *.npz
-events.out.tfevents.*

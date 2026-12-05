@@ -2,15 +2,13 @@ from __future__ import annotations
 
 import torch
 from torch import nn
-from . import config as CW
 
 
-def normalization(channels: int, encoder_norm: str | None = None) -> nn.Module:
-    norm = encoder_norm or CW.ENCODER_NORM
-    if norm == "batch":
+def normalization(channels: int, encoder_norm: str) -> nn.Module:
+    if encoder_norm == "batch":
         return nn.BatchNorm1d(channels)
-    if norm != "group":
-        raise ValueError(f"Unknown encoder normalization: {norm}")
+    if encoder_norm != "group":
+        raise ValueError(f"Unknown encoder normalization: {encoder_norm}")
     if channels % 8:
         raise ValueError("GroupNorm requires channels divisible by 8")
     return nn.GroupNorm(8, channels)
@@ -19,8 +17,7 @@ def normalization(channels: int, encoder_norm: str | None = None) -> nn.Module:
 class ConvEncoder1D(nn.Module):
     """Compact 1D encoder: [B,1,L] -> [B,D]."""
 
-    def __init__(self, embed_dim: int = 256, channels: int = 64,
-                 encoder_norm: str | None = None):
+    def __init__(self, embed_dim: int = 256, channels: int = 64, encoder_norm: str = "batch"):
         super().__init__()
         self.net = nn.Sequential(
             nn.Conv1d(1, channels, kernel_size=7, stride=2, padding=3),

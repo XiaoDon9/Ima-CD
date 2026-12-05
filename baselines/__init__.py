@@ -1,4 +1,4 @@
-"""Source-only, DANN, Deep CORAL and MSDAL baselines."""
+"""Source-speed alignment baselines: DANN, Deep CORAL and MSDAL."""
 
 from .training import default_config, train
 from .evaluation import evaluate
