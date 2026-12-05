@@ -16,14 +16,11 @@ def mean_normal_embedding(encoder, normal):
 
 
 class ImaCD(nn.Module):
-    """Linear/MLP imagination and explicit candidate-bank controls."""
+    """WT Ima-CD with linear or MLP fault maps and the constant/all-class ablation controls."""
 
     def __init__(self, num_classes=5, embed_dim=256, channels=64,
-                 encoder_norm="batch", encoder_sharing="independent",
                  mapping="linear", retain_fixed_reference=True):
         super().__init__()
-        if encoder_sharing not in ("shared", "independent"):
-            raise ValueError("Invalid encoder sharing")
         if num_classes < 2:
             raise ValueError("At least healthy and one fault class are required")
         if mapping not in MAPPINGS:
@@ -33,11 +30,10 @@ class ImaCD(nn.Module):
         if mapping == "fixed":
             self.fixed_seed = nn.Parameter(torch.randn(embed_dim))
         if mapping == "fixed" and not retain_fixed_reference:
-            self.query_encoder = ConvEncoder1D(embed_dim, channels, encoder_norm)
+            self.query_encoder = ConvEncoder1D(embed_dim, channels)
         else:
-            self.normal_encoder = ConvEncoder1D(embed_dim, channels, encoder_norm)
-            self.query_encoder = (self.normal_encoder if encoder_sharing == "shared"
-                                  else ConvEncoder1D(embed_dim, channels, encoder_norm))
+            self.normal_encoder = ConvEncoder1D(embed_dim, channels)
+            self.query_encoder = ConvEncoder1D(embed_dim, channels)
         if mapping == "mlp":
             self.fault_maps = nn.ModuleList([
                 nn.Sequential(nn.Linear(embed_dim, embed_dim), nn.ReLU(),

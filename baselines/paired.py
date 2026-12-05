@@ -8,6 +8,8 @@ from imacd.model import mean_normal_embedding
 
 
 class PairedClassifier(nn.Module):
+    """CNN ('query'), R-Concat ('concat') or Siamese ('siamese') on one shared encoder."""
+
     def __init__(self, method, num_classes=5, embed_dim=256, channels=64, encoder_norm="batch"):
         super().__init__()
         if method not in ("query", "concat", "siamese"):
@@ -23,10 +25,11 @@ class PairedClassifier(nn.Module):
 
     def forward(self, normal, query):
         if self.method == "query":
-            features = F.normalize(self.encoder(query), dim=-1)
-        else:
-            reference = F.normalize(mean_normal_embedding(self.encoder, normal), dim=-1)
-            query = F.normalize(self.encoder(query), dim=-1)
-            features = (torch.cat([reference, query], dim=-1) if self.method == "concat"
-                        else (reference - query).abs())
-        return {"logits": self.classifier(features)}
+            z_q = F.normalize(self.encoder(query), dim=-1)
+            return {"z_q": z_q, "logits": self.classifier(z_q)}
+        # References are encoded first, which fixes the BatchNorm running-statistics order.
+        reference = F.normalize(mean_normal_embedding(self.encoder, normal), dim=-1)
+        z_q = F.normalize(self.encoder(query), dim=-1)
+        features = (torch.cat([reference, z_q], dim=-1) if self.method == "concat"
+                    else (reference - z_q).abs())
+        return {"z_q": z_q, "logits": self.classifier(features)}
